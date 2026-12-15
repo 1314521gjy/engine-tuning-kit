@@ -1,0 +1,34 @@
+{
+  "probe_exe": "./build/{batch}/probe",
+  "probe_args": [
+    "--visit-file", "{visit_file}",
+    "--proj", "{proj}",
+    "--base", "{base}",
+    "--cands", "{cands}",
+    "--reps", "{reps}",
+    "--warmup", "{warmup}",
+    "--flush", "read"
+  ],
+  "base_arm": "base",
+  "candidate_arms": [],
+  "projects": ["down"],
+  "visit_sets": {
+    "fast_c1": "routes/visits_c1_fast.txt",
+    "slow_c1": "routes/visits_c1_full.txt"
+  },
+  "protocol": {
+    "row_regex": "KI v=(?P<visit>\\d+) L=(?P<layer>\\d+) P=(?P<proj>\\S+) arm=(?P<arm>\\S+) us=(?P<us>[\\d.]+) lo=(?P<lo>[\\d.]+) hi=(?P<hi>[\\d.]+) p10=(?P<p10>[\\d.]+) p90=(?P<p90>[\\d.]+) exact=(?P<exact>-?\\d+) role=(?P<role>\\S+)",
+    "pair_regex": "KI_PAIR v=(?P<visit>\\d+) L=(?P<layer>\\d+) P=(?P<proj>\\S+) arm=(?P<arm>\\S+) b=(?P<b>[\\d.]+) c=(?P<c>[\\d.]+)",
+    "summary_regex": "#KISUM visits=(?P<visits>\\d+) measured=(?P<measured>\\d+) total_ms=(?P<total_ms>[\\d.]+)(?: preempt=(?P<preempt>[\\d.]+))?"
+  },
+  "thresholds": {
+    "fast_max_ratio": 1.02,
+    "slow_min_robust_wins": 3,
+    "min_stable_visits": 3,
+    "stable_tol_p10": 0.02,
+    "sign_suspect": 0.55,
+    "preempt_noisy": 0.10,
+    "preempt_pause": 0.20,
+    "timeout_s": 900
+  }
+}
