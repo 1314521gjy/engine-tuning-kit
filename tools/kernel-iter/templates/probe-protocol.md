@@ -15,7 +15,7 @@ KI v=<visit_id> L=<layer> P=<proj> arm=<arm_name> us=<median_us> lo=<min> hi=<ma
 - `us`：单次调用（或内核自身）中位耗时；`lo/hi`：min/max；`p10/p90`：低/高分位。
 - `exact`：候选输出与基线 memcmp（或同参数逐位）是否一致；基线自身可为 1。
 - `role`：`base1`/`base2` 为 ABBA 前后两次基线（用于估计漂移与稳定性），候选为 `cand`。
-- 可选配对行（更精确的符号检验，建议输出）：
+- 配对样本行（慢筛判胜必需，用于符号检验；缺失时该候选会进入 `leaning` 待复测，不会被判 `passed`）：
 
 ```text
 KI_PAIR v=<visit_id> L=<layer> P=<proj> arm=<arm_name> b=<base_us> c=<cand_us>

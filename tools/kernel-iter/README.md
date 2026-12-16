@@ -63,7 +63,7 @@ KI v=<visit> L=<layer> P=<proj> arm=<name> us=<median> lo=<min> hi=<max> \
    p10=<p10> p90=<p90> exact=<0|1> role=<base1|base2|cand>
 ```
 
-可选第二行配对样本（用于符号检验）：
+配对样本行（慢筛判胜需要；缺失配对数据的候选会进入 `leaning` 待复测，不会 `passed`）：
 
 ```
 KI_PAIR v=<visit> L=<layer> P=<proj> arm=<name> b=<base_us> c=<cand_us>
@@ -93,10 +93,15 @@ KI_PAIR v=<visit> L=<layer> P=<proj> arm=<name> b=<base_us> c=<cand_us>
 
 - **逐位是硬门**：不一致立即丢弃；不能放宽成 allclose。逐位只在同输入/同路径/同舍入下成立，发货仍需引擎级验证。
 - **快筛只淘汰**：默认 `fast_max_ratio=1.02`，稳定 visit 数 <3 或非逐位 → 丢弃。
-- **慢筛封王**：逐位全同 + 中位比值 <1 + 至少 3 个 visit 稳健胜（p90 候选 < p10 基线）+ 配对符号率 ≥0.55；符号率 <0.55 加样本（如 n≥31）。
-- **噪声**：preempt/stall >10% 标 NOISY，>20% 暂停；单次尖峰不应让 visit 变“不稳定”（用 p10 漂移判断水平变化）。
+- **慢筛三分支**：
+  - **failed（硬淘汰）**：任一 visit 非逐位一致；稳定 visit 数 <3；中位比值缺失或 ≥1.0。
+  - **leaning（待复测，`suspect=true`）**：逐位一致、稳定且中位比值 <1，但满足任一软条件：稳健胜不足 3；配对数据缺失（`no_pair_data`）；配对符号胜率 <0.55（`sign_near_half`）。待复测不是通过，调用方不得落地。
+  - **passed（通过）**：逐位全同 + 稳定 visit 数 ≥3 + 中位比值 <1 + 至少 3 个 visit 稳健胜（p90 候选 < p10 基线）+ 配对符号率 ≥0.55。
+- **统计范围**：中位比值、稳健胜场、配对符号率只统计稳定 visit；不稳定 visit 保留在 `visits` 明细与顶层 `unstable` 列表，不参与判定。
+- **噪声**：preempt/stall >10% 标 NOISY，>20% 标 PAUSE。**PAUSE 优先于任何判定**：快筛或慢筛出现 PAUSE，`loop.py` 均返回退出码 2、写入台账 `paused: true`，并把 `slow.passed` 置空。单次尖峰不应让 visit 变“不稳定”（用 p10 漂移判断水平变化）。
 - **四守卫**：0xFF 毒化输入；未写入/NaN 检查；同调用重复确定性；ulp 级正控。
 - **正负控**：每次搜索都应有正控（预期稳定胜）和负控（克隆/同内核预期不显著）；案例正控 robust 43/44、符号 1.00；负控 0/88、符号 0.48–0.53。
+- **退出码约定**：`screen.py` 退出码 0 仅表示筛选脚本执行成功，判定结果以 JSON（`keep` / `passed` / `leaning` / `failed`）为准；`loop.py` 退出码 0 表示本轮正常完成（仍须看 JSON），2 表示 PAUSE（噪声过高，结果不可用，须重测）。
 - **不让被测服务参与 profiling**：长驻服务可能触发系统超时/驱动恢复；用独立短探针。
 
 ## 移植到你的引擎

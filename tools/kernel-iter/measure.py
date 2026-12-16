@@ -85,7 +85,11 @@ def parse(cfg, stdout):
 
 
 def aggregate(rows, stable_tol=0.02, pairs=None):
-    """Per (visit, proj): baseline = mean(base1, base2); per-arm ratios, stability and wins."""
+    """Per (visit, proj): baseline = mean(base1, base2); per-arm ratios, stability and wins.
+
+    Verdict statistics (median ratio, robust wins, paired sign fraction) are computed from
+    stable visits only; unstable visits stay in the per-arm visit log and ``unstable`` list.
+    """
     by = {}
     for r in rows:
         by.setdefault((r["visit"], r["proj"]), []).append(r)
@@ -134,10 +138,10 @@ def aggregate(rows, stable_tol=0.02, pairs=None):
     out = {}
     for (arm, proj), data in per_arm.items():
         visits = data["visits"]
-        ratios = [v["ratio"] for v in visits if v["ratio"] is not None]
-        ratios_p10 = [v["ratio_p10"] for v in visits if v["ratio_p10"] is not None]
         stable = [v for v in visits if v["stable"]]
-        signs = [sign_visit[(arm, v["visit"], proj)] for v in visits
+        ratios = [v["ratio"] for v in stable if v["ratio"] is not None]
+        ratios_p10 = [v["ratio_p10"] for v in stable if v["ratio_p10"] is not None]
+        signs = [sign_visit[(arm, v["visit"], proj)] for v in stable
                  if (arm, v["visit"], proj) in sign_visit]
         out[arm] = {
             "proj": proj,
@@ -147,8 +151,8 @@ def aggregate(rows, stable_tol=0.02, pairs=None):
             "exact_all": all(v["exact"] for v in visits),
             "median_ratio": round(statistics.median(ratios), 4) if ratios else None,
             "median_ratio_p10": round(statistics.median(ratios_p10), 4) if ratios_p10 else None,
-            "median_us": round(statistics.median([v["us"] for v in visits]), 3) if visits else None,
-            "n_wins": sum(1 for v in visits if v["win"]),
+            "median_us": round(statistics.median([v["us"] for v in stable]), 3) if stable else None,
+            "n_wins": sum(1 for v in stable if v["win"]),
             "n_robust_wins": sum(1 for v in stable if v["robust_win"]),
             "sign_frac": round(sum(signs) / len(signs), 4) if signs else None,
             "visits": visits,
